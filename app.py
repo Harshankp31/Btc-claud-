@@ -12,7 +12,7 @@ import numpy as np
 
 # ---------------- SETTINGS (edit here) ----------------
 TIMEFRAME = "1h"       # "15m", "1h" or "4h"
-DAYS = 365             # history to download
+DAYS = 120             # history to download (smaller = faster)
 HORIZON = 4            # predict direction N bars ahead
 THRESHOLD = 0.02       # trade only if probability is beyond 0.5 +/- this
 FEE = 0.0004           # 0.04% per side
@@ -27,7 +27,7 @@ SEC, BINANCE_ITV, BYBIT_ITV = TF[TIMEFRAME]
 
 def get(url):
     req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urlopen(req, timeout=20) as r:
+    with urlopen(req, timeout=10) as r:
         return json.loads(r.read().decode())
 
 
@@ -166,6 +166,7 @@ def report(net, bpy, name):
 
 
 def main():
+    print("Starting ... (needs internet)", flush=True)
     data = download()
     t, c, h, l, v = data[:, 0], data[:, 4], data[:, 2], data[:, 3], data[:, 5]
     n = len(c)
@@ -185,6 +186,7 @@ def main():
         e = min(s + step, n)
         model = fit(X[f0: s - HORIZON], y[f0: s - HORIZON])
         prob[s:e] = predict(model, X[s:e])
+        print(f"  trained {min(e, n)}/{n}", flush=True)
 
     pos = np.zeros(n)
     pos[prob > 0.5 + THRESHOLD] = 1.0
